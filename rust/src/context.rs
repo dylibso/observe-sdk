@@ -434,7 +434,7 @@ pub fn add_to_linker<T: 'static>(
     // Dylibso Observe Instrument API
     //
     let wasm_instr_info = WasmInstrInfo::new(data)?;
-    let t = FuncType::new([ValType::I32], []);
+    let t = FuncType::new(linker.engine(), [ValType::I32], []);
 
     let enter_ctx = ctx.clone();
     linker.func_new(
@@ -448,6 +448,7 @@ pub fn add_to_linker<T: 'static>(
                 enter_ctx.clone(),
                 &wasm_instr_info.function_names,
             )
+            .map_err(wasmtime::Error::from_anyhow)
         },
     )?;
 
@@ -456,7 +457,9 @@ pub fn add_to_linker<T: 'static>(
         "dylibso:observe/instrument",
         "exit",
         t.clone(),
-        move |_caller, params, results| instrument_exit(params, results, exit_ctx.clone()),
+        move |_caller, params, results| {
+            instrument_exit(params, results, exit_ctx.clone()).map_err(wasmtime::Error::from_anyhow)
+        },
     )?;
 
     let grow_ctx = ctx.clone();
@@ -464,7 +467,10 @@ pub fn add_to_linker<T: 'static>(
         "dylibso:observe/instrument",
         "memory-grow",
         t,
-        move |_caller, params, results| instrument_memory_grow(params, results, grow_ctx.clone()),
+        move |_caller, params, results| {
+            instrument_memory_grow(params, results, grow_ctx.clone())
+                .map_err(wasmtime::Error::from_anyhow)
+        },
     )?;
 
     // aliases to support old naming
@@ -490,7 +496,7 @@ pub fn add_to_linker<T: 'static>(
     //
     // Dylibso Observe API
     //
-    let t = FuncType::new([ValType::I32, ValType::I32], []);
+    let t = FuncType::new(linker.engine(), [ValType::I32, ValType::I32], []);
 
     let span_enter_ctx = ctx.clone();
     linker.func_new(
@@ -499,6 +505,7 @@ pub fn add_to_linker<T: 'static>(
         t.clone(),
         move |mut caller, params, results| {
             span_enter(&mut caller, params, results, span_enter_ctx.clone())
+                .map_err(wasmtime::Error::from_anyhow)
         },
     )?;
 
@@ -509,17 +516,25 @@ pub fn add_to_linker<T: 'static>(
         t.clone(),
         move |mut caller, params, results| {
             span_tags(&mut caller, params, results, span_tags_ctx.clone())
+                .map_err(wasmtime::Error::from_anyhow)
         },
     )?;
 
-    let t = FuncType::new([ValType::I32, ValType::I32, ValType::I32], []);
+    let t = FuncType::new(
+        linker.engine(),
+        [ValType::I32, ValType::I32, ValType::I32],
+        [],
+    );
 
     let metric_ctx = ctx.clone();
     linker.func_new(
         "dylibso:observe/api",
         "metric",
         t.clone(),
-        move |mut caller, params, results| metric(&mut caller, params, results, metric_ctx.clone()),
+        move |mut caller, params, results| {
+            metric(&mut caller, params, results, metric_ctx.clone())
+                .map_err(wasmtime::Error::from_anyhow)
+        },
     )?;
 
     let log_ctx = ctx.clone();
@@ -527,10 +542,13 @@ pub fn add_to_linker<T: 'static>(
         "dylibso:observe/api",
         "log",
         t,
-        move |mut caller, params, results| log_write(&mut caller, params, results, log_ctx.clone()),
+        move |mut caller, params, results| {
+            log_write(&mut caller, params, results, log_ctx.clone())
+                .map_err(wasmtime::Error::from_anyhow)
+        },
     )?;
 
-    let t = FuncType::new([], []);
+    let t = FuncType::new(linker.engine(), [], []);
 
     let span_exit_ctx = ctx.clone();
     linker.func_new(
@@ -539,6 +557,7 @@ pub fn add_to_linker<T: 'static>(
         t,
         move |mut caller, params, results| {
             span_exit(&mut caller, params, results, span_exit_ctx.clone())
+                .map_err(wasmtime::Error::from_anyhow)
         },
     )?;
 

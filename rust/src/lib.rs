@@ -1,5 +1,4 @@
 use adapter::AdapterMetadata;
-use rand::Rng;
 use std::time::SystemTime;
 
 pub mod adapter;
@@ -36,12 +35,12 @@ impl From<TelemetryId> for u128 {
 }
 
 pub fn new_trace_id() -> TelemetryId {
-    let x = rand::thread_rng().gen::<u128>();
+    let x = rand::random::<u128>();
     TelemetryId(x)
 }
 
 pub fn new_span_id() -> TelemetryId {
-    let x = rand::thread_rng().gen::<u128>();
+    let x = rand::random::<u128>();
     TelemetryId(x)
 }
 

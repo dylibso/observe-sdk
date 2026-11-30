@@ -18,14 +18,14 @@ pub async fn main() -> anyhow::Result<()> {
 
     // Setup WASI
     let wasi_ctx = wasmtime_wasi::WasiCtxBuilder::new()
-        .inherit_env()?
+        .inherit_env()
         .inherit_stdio()
-        .args(&args.clone())?
-        .build();
+        .args(&args)
+        .build_p1();
 
     let mut store = wasmtime::Store::new(&engine, wasi_ctx);
     let mut linker = wasmtime::Linker::new(&engine);
-    wasmtime_wasi::add_to_linker(&mut linker, |wasi| wasi)?;
+    wasmtime_wasi::p1::add_to_linker_sync(&mut linker, |wasi| wasi)?;
 
     // Provide the observability functions to the `Linker` to be made available
     // to the instrumented guest code. These are safe to add and are a no-op
@@ -39,14 +39,14 @@ pub async fn main() -> anyhow::Result<()> {
         let f = instance
             .get_func(&mut store, "_initialize")
             .expect("function exists");
-        f.call(&mut store, &[], &mut []).unwrap();
+        tokio::task::block_in_place(|| f.call(&mut store, &[], &mut [])).unwrap();
     }
 
     // call hello
     let f = instance
         .get_func(&mut store, function_name)
         .expect("function exists 2");
-    f.call(&mut store, &[], &mut []).unwrap();
+    tokio::task::block_in_place(|| f.call(&mut store, &[], &mut [])).unwrap();
     trace_ctx.shutdown().await;
 
     // call __wasm_call_dtors
@@ -57,7 +57,7 @@ pub async fn main() -> anyhow::Result<()> {
         let f = instance
             .get_func(&mut store, "__wasm_call_dtors")
             .expect("function exists");
-        f.call(&mut store, &[], &mut []).unwrap();
+        tokio::task::block_in_place(|| f.call(&mut store, &[], &mut [])).unwrap();
     }
 
     Ok(())

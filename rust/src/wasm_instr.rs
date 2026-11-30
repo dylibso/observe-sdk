@@ -22,8 +22,9 @@ impl WasmInstrInfo {
             match payload? {
                 wasmparser::Payload::CustomSection(custom) => {
                     if custom.name() == "name" {
-                        let name_reader =
-                            wasmparser::NameSectionReader::new(custom.data(), custom.data_offset());
+                        let name_reader = wasmparser::NameSectionReader::new(
+                            wasmparser::BinaryReader::new(custom.data(), custom.data_offset()),
+                        );
                         for x in name_reader.into_iter() {
                             if let wasmparser::Name::Function(f) = x? {
                                 for k in f.into_iter() {
@@ -36,7 +37,7 @@ impl WasmInstrInfo {
                     }
                 }
                 wasmparser::Payload::ImportSection(importsec) => {
-                    for import in importsec.into_iter() {
+                    for import in importsec.into_imports() {
                         let import = import?;
                         if import.module == "dylibso_observe" {
                             if warn_on_dylibso_observe {

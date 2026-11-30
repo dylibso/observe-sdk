@@ -1,5 +1,5 @@
 use dylibso_observe_sdk::{adapter::otelstdout::OtelStdoutAdapter, new_trace_id};
-use rand::{seq::SliceRandom, thread_rng};
+use rand::seq::SliceRandom;
 
 #[tokio::main]
 pub async fn main() -> anyhow::Result<()> {
@@ -21,14 +21,14 @@ pub async fn main() -> anyhow::Result<()> {
         for _ in 0..5 {
             // Setup WASI
             let wasi_ctx = wasmtime_wasi::WasiCtxBuilder::new()
-                .inherit_env()?
+                .inherit_env()
                 .inherit_stdio()
-                .args(&args.clone())?
-                .build();
+                .args(&args)
+                .build_p1();
 
             let mut store = wasmtime::Store::new(&engine, wasi_ctx);
             let mut linker = wasmtime::Linker::new(&engine);
-            wasmtime_wasi::add_to_linker(&mut linker, |wasi| wasi)?;
+            wasmtime_wasi::p1::add_to_linker_sync(&mut linker, |wasi| wasi)?;
 
             // Provide the observability functions to the `Linker` to be made
             // available to the instrumented guest code. These are safe to add
@@ -39,7 +39,7 @@ pub async fn main() -> anyhow::Result<()> {
             instances.push((trace_ctx, instance, store));
         }
 
-        instances.shuffle(&mut thread_rng());
+        instances.shuffle(&mut rand::rng());
 
         let mut tasks = vec![];
         for (trace_ctx, instance, mut store) in instances {
@@ -51,7 +51,7 @@ pub async fn main() -> anyhow::Result<()> {
                     .get_func(&mut store, function_name)
                     .expect("function exists");
 
-                f.call(&mut store, &[], &mut []).unwrap();
+                tokio::task::block_in_place(|| f.call(&mut store, &[], &mut [])).unwrap();
 
                 trace_ctx.shutdown().await;
             });

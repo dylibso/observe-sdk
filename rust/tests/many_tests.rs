@@ -14,11 +14,10 @@ mod tests {
             .expect("Failed to run the example `examples/basic`");
 
         let output = String::from_utf8(output.stdout)?;
-        let output_lines = output.lines();
-        let hellos = output_lines
-            .clone()
-            .filter(|l| l.contains("Hello, world!"))
-            .count();
+        // The instances share stdout and run concurrently, and a guest may
+        // emit one line as more than one write, so lines from different
+        // instances can interleave. Count greetings rather than whole lines.
+        let hellos = output.matches("Hello, world").count();
 
         // First test that the modules ran the expected number of times
         assert_eq!(hellos, 250);
