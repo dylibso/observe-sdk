@@ -57,7 +57,7 @@ jobs:
       - name: Install Go toolchain
         uses: actions/setup-go@v4
         with:
-          go-version: '1.22'
+          go-version: '1.26'
 
       - name: Run go test
         run: |
