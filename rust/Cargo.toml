@@ -9,10 +9,10 @@ doctest = false
 
 [dependencies]
 anyhow = "1"
-wasmtime = ">= 17.0.0, < 18.0.0"
-wasmtime-wasi = ">= 17.0.0, < 18.0.0"
+wasmtime = "51"
+wasmtime-wasi = "51"
 tokio = { version = "1", features = ["sync", "rt-multi-thread", "macros"] }
-rand = "0"
+rand = "0.10"
 modsurfer-demangle = { git = "https://github.com/dylibso/modsurfer" }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
@@ -20,9 +20,9 @@ serde_json = "1"
 serde_tuple = "0"
 ureq = "2"
 url = "2"
-wasmparser = "0.107.0"
-prost = "0.11.9"
-env_logger = "0.10.0"
+wasmparser = "0.263"
+prost = "0.14"
+env_logger = "0.11"
 
 [build-dependencies]
-prost-build = { version = "0.11.9" }
+prost-build = { version = "0.14" }

@@ -71,7 +71,7 @@ export interface AdapterConfig {
 }
 
 export abstract class Adapter {
-  traceIntervalId: number | undefined | NodeJS.Timer = undefined;
+  traceIntervalId: number | undefined | NodeJS.Timeout = undefined;
   config: AdapterConfig;
 
   abstract start(wasm: WASM, opts?: Options): Promise<Collector>;

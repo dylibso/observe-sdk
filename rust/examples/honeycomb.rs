@@ -22,14 +22,14 @@ pub async fn main() -> anyhow::Result<()> {
 
     // Setup WASI
     let wasi_ctx = wasmtime_wasi::WasiCtxBuilder::new()
-        .inherit_env()?
+        .inherit_env()
         .inherit_stdio()
-        .args(&args.clone())?
-        .build();
+        .args(&args)
+        .build_p1();
 
     let mut store = wasmtime::Store::new(&engine, wasi_ctx);
     let mut linker = wasmtime::Linker::new(&engine);
-    wasmtime_wasi::add_to_linker(&mut linker, |wasi| wasi)?;
+    wasmtime_wasi::p1::add_to_linker_sync(&mut linker, |wasi| wasi)?;
 
     let options = Options {
         span_filter: SpanFilter {
@@ -50,7 +50,7 @@ pub async fn main() -> anyhow::Result<()> {
         .get_func(&mut store, function_name)
         .expect("function exists");
 
-    f.call(&mut store, &[], &mut []).unwrap();
+    tokio::task::block_in_place(|| f.call(&mut store, &[], &mut [])).unwrap();
 
     let meta: Vec<Attribute> = vec![
         Attribute {

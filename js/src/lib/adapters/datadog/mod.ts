@@ -99,7 +99,7 @@ export class DatadogTraceContext implements Collector {
 export class DatadogAdapter extends Adapter {
   formatter: DatadogFormatter;
   config: DatadogConfig;
-  traceIntervalId: number | undefined | NodeJS.Timer;
+  traceIntervalId: number | undefined | NodeJS.Timeout;
 
   constructor(config?: DatadogConfig) {
     super();
